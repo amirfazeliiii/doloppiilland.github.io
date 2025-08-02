@@ -1,0 +1,107 @@
+
+<!DOCTYPE html>
+<html lang="fa">
+<head>
+    <meta charset="UTF-8">
+    <title>کنترل پنل مدیر</title>
+    <style>
+        body { font-family: sans-serif; direction: rtl; background: #f0f0f0; padding: 20px; }
+        h1 { color: #4a148c; }
+        table { width: 100%; border-collapse: collapse; background: white; margin-top: 20px; }
+        th, td { padding: 10px; border: 1px solid #ccc; text-align: center; }
+        th { background: #ce93d8; }
+        .section { margin-bottom: 40px; }
+        input, button { padding: 6px; margin: 4px; }
+    </style>
+</head>
+<body>
+    <h1>کنترل پنل مدیر</h1>
+
+    <div class="section">
+        <h2>📦 سفارش‌ها</h2>
+        <table id="ordersTable">
+            <thead>
+                <tr>
+                    <th>شناسه</th>
+                    <th>نام مشتری</th>
+                    <th>شماره تماس</th>
+                    <th>قیمت کل</th>
+                    <th>وضعیت</th>
+                </tr>
+            </thead>
+            <tbody></tbody>
+        </table>
+    </div>
+
+    <div class="section">
+        <h2>👤 کاربران</h2>
+        <table id="usersTable">
+            <thead>
+                <tr>
+                    <th>شناسه</th>
+                    <th>نام کاربری</th>
+                </tr>
+            </thead>
+            <tbody></tbody>
+        </table>
+    </div>
+
+    <div class="section">
+        <h2>➕ افزودن محصول جدید</h2>
+        <form id="productForm">
+            <input name="name" placeholder="نام محصول">
+            <input name="description" placeholder="توضیحات">
+            <input name="price" type="number" placeholder="قیمت (تومان)">
+            <input name="emoji" placeholder="ایموجی">
+            <input name="image" type="file" accept="image/*">
+            <button type="submit">افزودن</button>
+        </form>
+    </div>
+
+    <script>
+        async function fetchAdminData() {
+            const [ordersRes, usersRes] = await Promise.all([
+                fetch('/api/orders'), fetch('/api/users')
+            ]);
+            const orders = await ordersRes.json();
+            const users = await usersRes.json();
+
+            const ordersBody = document.querySelector('#ordersTable tbody');
+            ordersBody.innerHTML = orders.map(o => `
+                <tr>
+                    <td>${o.id}</td>
+                    <td>${o.customer_name}</td>
+                    <td>${o.phone}</td>
+                    <td>${o.total_price}</td>
+                    <td>${o.status}</td>
+                </tr>
+            `).join('');
+
+            const usersBody = document.querySelector('#usersTable tbody');
+            usersBody.innerHTML = users.map(u => `
+                <tr>
+                    <td>${u.id}</td>
+                    <td>${u.username}</td>
+                </tr>
+            `).join('');
+        }
+
+        document.getElementById('productForm').addEventListener('submit', async e => {
+            e.preventDefault();
+            const form = e.target;
+            const formData = new FormData(form);
+
+            const res = await fetch('/api/add_product', {
+                method: 'POST',
+                body: formData
+            });
+            const result = await res.json();
+            alert(result.message);
+            fetchAdminData();
+            form.reset();
+        });
+
+        window.onload = fetchAdminData;
+    </script>
+</body>
+</html>
